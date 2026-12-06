@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하드웨어 시뮬레이터와 게임 조사</title>
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#ffffff; --surface-2:#f0eee8; --text:#22221f; --muted:#66645c;
+  --line:#dedbd2; --accent:#2f5d8a; --accent-soft:#e3ecf5;
+  --ok:#2e7044; --ok-soft:#e4f1e7; --warn:#8a5a12; --warn-soft:#f7ecd8; --no:#9b3a32; --no-soft:#f6e3e0;
+  --badge:#8a5a12; --badge-soft:#f7ecd8; --bar:#2f5d8a; --bar-track:#e8e5dd;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17181a; --surface:#202124; --surface-2:#2a2b2f; --text:#e6e4de; --muted:#a3a097;
+    --line:#37383c; --accent:#8db6df; --accent-soft:#243444;
+    --ok:#8fcc9f; --ok-soft:#1f3326; --warn:#e2b56a; --warn-soft:#3a2f1c; --no:#e79a90; --no-soft:#3b2421;
+    --badge:#e2b56a; --badge-soft:#3a2f1c; --bar:#8db6df; --bar-track:#2f3034;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",sans-serif;
+  font-size:16px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--accent)}
+.layout{max-width:1180px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:1fr;gap:32px}
+@media (min-width:960px){.layout{grid-template-columns:240px minmax(0,1fr);padding:0 24px}}
+/* TOC */
+.toc{padding-top:16px}
+@media (min-width:960px){.toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:32px 0}}
+.toc details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.toc summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+.toc ol{list-style:none;margin:8px 0 0;padding:0;font-size:14px;line-height:1.5}
+.toc li{margin:5px 0}
+.toc ol ol{margin:4px 0 6px 12px;font-size:13px}
+.toc a{color:var(--text);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+main{min-width:0;padding:16px 0 80px}
+@media (min-width:960px){main{padding-top:32px}}
+header.doc h1{font-size:clamp(22px,4.5vw,30px);line-height:1.35;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+.note{background:var(--surface-2);border-left:3px solid var(--muted);padding:12px 16px;border-radius:0 8px 8px 0;font-size:15px}
+h2{font-size:22px;margin:48px 0 14px;padding-top:8px;border-top:1px solid var(--line);scroll-margin-top:12px}
+h3{font-size:18px;margin:32px 0 10px;scroll-margin-top:12px}
+h4{font-size:16px;margin:0 0 8px}
+ul,ol{padding-left:1.3em}
+li{margin:6px 0}
+code{font-family:ui-monospace,Consolas,"D2Coding",monospace;font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.badge{display:inline-block;font-size:12px;font-weight:600;line-height:1.4;padding:1px 7px;border-radius:999px;
+  color:var(--badge);background:var(--badge-soft);border:1px solid currentColor;vertical-align:1px;white-space:nowrap}
+/* cards */
+.cards{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:3px solid var(--accent)}
+.card .label{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);margin-bottom:6px}
+.card .verdict{font-weight:700;font-size:17px;line-height:1.5;margin:0 0 8px}
+.card p{margin:0;font-size:15px}
+/* tables */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--surface-2);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.wide table{min-width:640px}
+td.num{white-space:nowrap}
+/* three columns */
+.cols{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:860px){.cols{grid-template-columns:repeat(3,1fr)}}
+.col{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:var(--surface)}
+.col .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-bottom:6px}
+.col ul{padding-left:1.1em;margin:0;font-size:15px}
+.col.ok{border-top:4px solid var(--ok)} .col.ok .tag{background:var(--ok-soft);color:var(--ok)}
+.col.warn{border-top:4px solid var(--warn)} .col.warn .tag{background:var(--warn-soft);color:var(--warn)}
+.col.no{border-top:4px solid var(--no)} .col.no .tag{background:var(--no-soft);color:var(--no)}
+/* bars */
+.bars{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.bar-row{margin:10px 0 14px}
+.bar-row .bl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:4px}
+.bar-row .bl b{font-weight:600}
+.track{position:relative;height:14px;background:var(--bar-track);border-radius:7px}
+.range{position:absolute;top:0;bottom:0;background:var(--bar);border-radius:7px;opacity:.85}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:2px}
+/* timeline */
+.timeline{list-style:none;padding:0;margin:16px 0;position:relative}
+.timeline::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.timeline>li{position:relative;padding-left:48px;margin:0 0 18px}
+.timeline .n{position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--surface);
+  border:2px solid var(--accent);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.timeline .step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.timeline .step p{margin:0}
+.branch{display:grid;grid-template-columns:1fr;gap:10px;margin-top:4px}
+@media (min-width:700px){.branch{grid-template-columns:1fr 1fr}}
+.branch>div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px}
+.branch .yes{border-left:3px solid var(--ok)} .branch .noo{border-left:3px solid var(--muted)}
+/* sources */
+details.src{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+details.src summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.src summary span{color:var(--muted);font-weight:400;font-size:14px}
+details.src ul{margin:0;padding:0 16px 14px 34px;font-size:14px;line-height:1.6}
+details.src li{margin:8px 0}
+details.src a{word-break:break-all}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="목차">
+<details open>
+<summary>목차</summary>
+<ol>
+<li><a href="#s1">1. 먼저 결론</a></li>
+<li><a href="#s2">2. 시뮬레이터 사이트</a>
+  <ol>
+  <li><a href="#s2-1">2.1 이미 있는 제품</a></li>
+  <li><a href="#s2-2">2.2 쓸 수 있는 재료</a></li>
+  <li><a href="#s2-3">2.3 되는 것, 어려운 것, 안 되는 것</a></li>
+  <li><a href="#s2-4">2.4 조심할 것</a></li>
+  <li><a href="#s2-5">2.5 3D 프린팅 기능</a></li>
+  </ol></li>
+<li><a href="#s3">3. 수익화</a>
+  <ol>
+  <li><a href="#s3-1">3.1 애드센스 승인</a></li>
+  <li><a href="#s3-2">3.2 시뮬레이터 화면에서의 광고</a></li>
+  <li><a href="#s3-3">3.3 얼마나 벌 수 있나</a></li>
+  <li><a href="#s3-4">3.4 애드센스와 함께 둘 것</a></li>
+  <li><a href="#s3-5">3.5 한국의 법과 세금</a></li>
+  <li><a href="#s3-6">3.6 검색 노출</a></li>
+  </ol></li>
+<li><a href="#s4">4. 게임</a>
+  <ol>
+  <li><a href="#s4-1">4.1 책과 저작권</a></li>
+  <li><a href="#s4-2">4.2 비슷한 게임과 시장 크기</a></li>
+  <li><a href="#s4-3">4.3 엔진</a></li>
+  <li><a href="#s4-4">4.4 에셋</a></li>
+  <li><a href="#s4-5">4.5 한국 등급분류</a></li>
+  <li><a href="#s4-6">4.6 설계에서 가장 큰 위험</a></li>
+  </ol></li>
+<li><a href="#s5">5. 권하는 순서</a></li>
+<li><a href="#s6">6. 직접 확인해야 하는 것</a></li>
+<li><a href="#s7">7. 출처</a></li>
+</ol>
+</details>
+</nav>
+
+<main>
+<header class="doc">
+<h1>3D 하드웨어 시뮬레이터 사이트와 좀비 방어 게임 — 무엇을 따져야 하고, 만들 수 있는가</h1>
+<p class="meta">조사일: 2026-11-22</p>
+<p class="note">확인하지 못한 내용은 <span class="badge">미확인</span>이라고 적었다. 가격과 정책은 바뀔 수 있으니 결정하기 전에 공식 페이지를 다시 봐야 한다. 법과 세금 부분은 일반 정보이고 자문이 아니다.</p>
+</header>
+
+<h2 id="s1">1. 먼저 결론</h2>
+<div class="cards">
+<div class="card">
+<div class="label">시뮬레이터</div>
+<p class="verdict">시뮬레이터 사이트는 만들 수 있다.</p>
+<p>다만 "모든 보드를 실제처럼 돌린다"는 목표로 가면 혼자서는 못 끝낸다. 이미 Wokwi, Velxio, Cirkit Designer가 그 방향으로 앞서 있고, 이들은 모두 2D 화면에서 슬라이더로 센서 값을 바꾼다. 3D 공간에서 "물체가 다가온다, 습도가 오른다" 같은 사건을 일으키고 회로가 반응하는 것을 보여 주는 교육용 제품은 찾지 못했다. 그래서 정확한 에뮬레이션으로 경쟁하지 말고 <strong>3D와 사건 중심 교육</strong>으로 좁히는 것이 맞다.</p>
+</div>
+<div class="card">
+<div class="label">수익화</div>
+<p class="verdict">애드센스만으로 수익을 내겠다는 계획은 약하다.</p>
+<p>한국어 메이커 분야는 방문자 수와 광고 단가가 모두 낮고, 핵심 화면인 시뮬레이터는 광고를 넣기 가장 어려운 곳이다. 애드센스는 서버비를 버는 보조 수단으로 두고, 부품 제휴 링크와 유료 기능·학교 라이선스를 함께 설계해 두는 편이 현실적이다.</p>
+</div>
+<div class="card">
+<div class="label">게임</div>
+<p class="verdict">게임은 아이디어의 틈새가 실제로 비어 있다.</p>
+<p>실제 마이크로컨트롤러와 좀비 방어를 합친 게임은 검색에서 나오지 않았다. 그렇지만 3D 조립, 프로그래밍, 기지 방어, 좀비 AI를 한꺼번에 만드는 것은 혼자 하기에 너무 크다. 시장도 현실적으로는 수천~수만 장이고 잘돼야 10만 장대다. 작은 프로토타입으로 "배선을 틀리면 뚫린다"가 재미있는지부터 확인해야 한다.</p>
+</div>
+<div class="card">
+<div class="label">공통 코어</div>
+<p class="verdict">두 프로젝트는 같은 심장을 쓸 수 있다.</p>
+<p>"환경 → 센서 → 보드 로직 → 출력 장치"를 계산하는 시뮬레이션 코어를 화면과 분리해서 만들면, 사이트에서는 실습 예제가 되고 게임에서는 방어 장치가 된다. 지금 쓰는 three.js에 머물면 코어를 다시 짤 일이 없다.</p>
+</div>
+</div>
+
+<h2 id="s2">2. 시뮬레이터 사이트</h2>
+
+<h3 id="s2-1">2.1 이미 있는 제품</h3>
+<div class="table-wrap wide"><table>
+<thead><tr><th>제품</th><th>어떻게 동작하나</th><th>어떻게 돈을 버나</th></tr></thead>
+<tbody>
+<tr><td>Wokwi</td><td>브라우저에서 AVR·Pico·ESP32를 돌린다. 2D 화면</td><td>무료 / Hobby 월 5.6유로 / Hobby+ 월 8.1유로 / Pro 좌석당 월 20유로 / 교실용 견적제. 광고가 아니라 구독과 학교·기업 판매</td></tr>
+<tr><td>Velxio</td><td>AVR과 Pico는 브라우저에서, ESP32·STM32·라즈베리 파이는 서버의 QEMU에서 돌린다. 부품 150개 이상, 2D</td><td>무료 계정 + 유료 플랜. 코드는 AGPLv3와 상용 라이선스 이중 구조</td></tr>
+<tr><td>Cirkit Designer</td><td>ESP32 에뮬레이터를 Rust로 직접 만들어 브라우저에서 돌린다</td><td><span class="badge">미확인</span></td></tr>
+<tr><td>Tinkercad Circuits</td><td>Arduino Uno와 micro:bit 중심. ESP32 없음</td><td>무료</td></tr>
+<tr><td>Proteus VSM, SimulIDE, PICSimLab</td><td>데스크톱 프로그램</td><td>Proteus는 유료, 나머지는 오픈소스</td></tr>
+</tbody></table></div>
+<p>조사한 제품은 모두 2D이고, 센서 값은 부품을 눌러 슬라이더로 바꾼다. 3D 공간의 사건에 여러 센서가 함께 반응하는 교육용 제품은 찾지 못했다. 없다는 것을 증명한 것은 아니고 검색에서 안 나왔다는 뜻이다.</p>
+
+<h3 id="s2-2">2.2 쓸 수 있는 재료</h3>
+<div class="table-wrap wide"><table>
+<thead><tr><th>재료</th><th>대상</th><th>라이선스</th><th>브라우저 실행</th></tr></thead>
+<tbody>
+<tr><td>avr8js</td><td>Arduino Uno, Nano, Mega</td><td>MIT</td><td>된다</td></tr>
+<tr><td>rp2040js</td><td>Raspberry Pi Pico</td><td>MIT</td><td>된다</td></tr>
+<tr><td>MicroPython WASM 포트</td><td>파이썬 코드 실행</td><td>MIT</td><td>된다</td></tr>
+<tr><td>esp32sim</td><td>ESP32-S3</td><td>MIT</td><td>S3만 쓸 만하고 Wi-Fi·블루투스 없음</td></tr>
+<tr><td>Espressif QEMU</td><td>ESP32</td><td>GPL-2.0</td><td>Velxio는 서버에서 돌린다</td></tr>
+<tr><td>wokwi-elements</td><td>부품 그림(웹 컴포넌트)</td><td>MIT</td><td>된다</td></tr>
+<tr><td>qemu-wasm, container2wasm</td><td>리눅스 보드</td><td>실험 단계</td><td>실용 수준 아님</td></tr>
+</tbody></table></div>
+
+<h3 id="s2-3">2.3 되는 것, 어려운 것, 안 되는 것</h3>
+<div class="cols">
+<section class="col ok">
+<span class="tag">되는 것</span>
+<h4>3~6개월 안에 혼자 만들 수 있는 첫 버전</h4>
+<ul>
+<li>Arduino Uno와 Pico는 브라우저 안에서 실제 펌웨어를 돌린다(avr8js, rp2040js).</li>
+<li>ESP32는 실제 칩을 흉내 내지 않고 동작만 흉내 낸다. MicroPython WASM에 가짜 <code>machine</code> 모듈(Pin, ADC, I2C)을 붙이거나, 미리 빌드해 둔 예제 펌웨어를 쓴다.</li>
+<li>센서는 DHT22, HC-SR04, PIR, 조도, 토양 수분 등 6~8종으로 시작한다.</li>
+<li>3D 장면에 "사건 타임라인"을 둔다. 물체가 나타나고, 습도가 오르고, 조명이 바뀌면 핀 신호가 어떻게 달라지는지 눈으로 보여 준다. 이것이 다른 제품과 다른 점이다.</li>
+<li>자유 코딩 대신 예제 중심으로 간다. 그러면 서버가 필요 없어서 정적 호스팅으로 운영할 수 있다.</li>
+</ul>
+</section>
+<section class="col warn">
+<span class="tag">어려운 것</span>
+<h4>어려운 것</h4>
+<ul>
+<li>사용자가 쓴 Arduino C++를 아무거나 컴파일해 주는 것. 서버에서 arduino-cli를 돌려야 하는데, Velxio 기준 ESP32 빌드는 캐시가 없으면 5~7분, 있어도 5~30초가 걸린다. 서버 비용과 대기열, 악용 방지가 필요해서 광고 수익보다 서버비가 더 나올 수 있다.</li>
+<li>ESP32를 명령어 단위로 흉내 내는 것.</li>
+<li>BME280, MPU6050 같은 I2C 센서를 레지스터 수준으로 흉내 내는 것. 실제 라이브러리가 돌아가게 하려면 레지스터 맵과 보정 계수까지 만들어야 한다. 동작만 흉내 낼 때는 <code>sensor.read()</code>가 환경 값을 바로 돌려주게 하면 훨씬 쉽다.</li>
+<li>선을 자유롭게 잇는 편집기와, 잘못 이었을 때 전기적으로 무슨 일이 생기는지 검증하는 것.</li>
+</ul>
+</section>
+<section class="col no">
+<span class="tag">안 되는 것</span>
+<h4>혼자서는 비현실적인 것</h4>
+<ul>
+<li>브라우저 안에서 라즈베리 파이(리눅스)를 부팅하는 것. Velxio도 서버에서 돌리고 유료로만 제공한다. 라즈베리 파이는 "GPIO를 파이썬으로 다루는 보드"로 동작만 흉내 내는 수준이 한계다.</li>
+<li>Wi-Fi와 블루투스 시뮬레이션.</li>
+<li>부품 150개 이상을 갖춘 Wokwi나 Velxio를 수로 따라가는 것.</li>
+</ul>
+</section>
+</div>
+
+<h3 id="s2-4">2.4 조심할 것</h3>
+<ul>
+<li><strong>라이선스가 번진다.</strong> Velxio(AGPL), QEMU(GPL-2.0), openscad-wasm(GPL-2.0)의 코드를 섞으면 사이트 소스를 공개해야 할 수 있다. MIT와 Apache 재료만 쓰는 것이 안전하다.</li>
+<li><strong>상표.</strong> 도메인과 사이트 이름에 Arduino나 Raspberry Pi를 넣으면 안 된다. Arduino 로고는 헤더나 파비콘에 쓸 수 없고, 비상업용 Community Logo도 광고 사이트에는 못 쓴다. Raspberry Pi는 이름을 설명에 쓸 수는 있지만 "Raspberry Pi is a trademark of Raspberry Pi Ltd" 문구를 붙이고 내 브랜드보다 덜 눈에 띄게 써야 한다. 광고 수익만으로 Raspberry Pi의 "상업적 사용"에 해당하는지는 <span class="badge">미확인</span>이라 문의가 필요하다. ESP32도 등록 상표인데 제3자 사용 정책은 찾지 못했다(<span class="badge">미확인</span>).</li>
+<li><strong>3D 모델.</strong> Fritzing 부품 그림은 CC BY-SA 3.0이라 출처를 밝히고 같은 조건으로 공개해야 한다. KiCad 3D 모델은 설계에 쓰는 것은 자유롭지만 모음으로 다시 배포하면 예외가 적용되지 않는다. 지금처럼 보드 모델을 직접 만드는 것이 가장 안전하다.</li>
+<li><strong>속도.</strong> 3D 렌더링과 에뮬레이션을 같은 스레드에서 돌리면 느려진다. 에뮬레이터는 Web Worker로 떼어야 한다.</li>
+<li><strong>신뢰.</strong> 동작만 흉내 내면 실제 보드와 다르게 움직이는 경우가 생긴다. "교육용이고 실제와 다를 수 있다"는 범위를 화면에 밝혀야 한다.</li>
+</ul>
+
+<h3 id="s2-5">2.5 3D 프린팅 기능</h3>
+<p>브라우저에서 케이스를 만들어 STL로 내려받게 하는 것은 2~4주짜리 독립 기능으로 볼 수 있다.</p>
+<ul>
+<li>three.js에 STLExporter가 들어 있다. 3MF 내보내기는 없어서 따로 만들어야 한다.</li>
+<li>구멍을 뚫는 연산에는 manifold-3d(Apache-2.0)가 맞다. 결과가 닫힌 형상임을 보장하는 것이 목적인 라이브러리라 출력 오류가 적다. openscad-wasm은 GPL-2.0이라 피한다.</li>
+<li>구성은 보드별 외곽·나사 구멍·포트 위치 데이터, 벽 두께·공차·뚜껑 방식 같은 매개변수, 구멍 뚫기, STL 내보내기다.</li>
+<li>실제로 어려운 부분은 코드가 아니라 보드 치수를 정확히 모으는 일과 프린터마다 다른 공차다.</li>
+</ul>
+
+<h2 id="s3">3. 수익화</h2>
+
+<h3 id="s3-1">3.1 애드센스 승인</h3>
+<ul>
+<li>만 18세 이상이고, 본인이 만든 콘텐츠가 있어야 하며, 사이트 HTML 소스에 접근할 수 있어야 한다. 자체 도메인이 필수라는 공식 문구는 확인하지 못했다(<span class="badge">미확인</span>).</li>
+<li>Google은 "게시자 콘텐츠가 없거나 가치가 낮은 화면"과 "콘텐츠보다 광고가 많은 화면"에 광고를 금지한다. WebGL 캔버스만 있고 글이 없는 페이지는 크롤러가 읽을 내용이 없어서 이 조항에 걸리기 쉽다. 지금의 단일 페이지 핀맵 사이트 그대로는 승인받기 어렵다고 보는 것이 안전하다(정책 문구에서 추론한 것).</li>
+<li>그래서 보드와 센서마다 글로 된 HTML 페이지(핀맵 설명, 예제 코드, 주의점)를 20~30개 이상 따로 만들고, 소개·문의·개인정보처리방침 페이지와 ads.txt를 갖춰야 한다.</li>
+<li>개인정보처리방침에는 Google과 제3자가 쿠키로 광고를 내보낸다는 사실과 맞춤 광고를 끄는 방법을 적어야 한다.</li>
+</ul>
+
+<h3 id="s3-2">3.2 시뮬레이터 화면에서의 광고</h3>
+<ul>
+<li>버튼이나 메뉴 옆에 광고를 붙여 실수 클릭이 나면 의도가 없었더라도 위반 통지를 받을 수 있다.</li>
+<li>게임 영역과 광고 사이는 150픽셀 이상 띄우라고 Google이 강하게 권한다. 드래그와 클릭이 많은 3D 뷰어에도 그대로 적용된다고 보는 것이 안전하다.</li>
+<li>광고는 캔버스 바깥의 HTML 영역에만 둘 수 있다.</li>
+<li>결국 광고는 레퍼런스와 튜토리얼 페이지 위주로 넣고, 시뮬레이터 화면에는 멀리 떨어뜨리거나 아예 넣지 않는 구성이 된다.</li>
+<li>전면 광고와 보상형 광고를 쓸 수 있는 H5 Games Ads는 신청제이고, 교육용 시뮬레이터가 "게임"으로 인정되는지는 <span class="badge">미확인</span>이다.</li>
+</ul>
+
+<h3 id="s3-3">3.3 얼마나 벌 수 있나</h3>
+<p>믿을 만한 공개 통계가 없다. 아래는 신뢰도가 낮은 자료에 기댄 계산이다.</p>
+<div class="bars" role="img" aria-label="필요한 월 페이지뷰 범위 비교: 월 10만 원은 약 2.4만~7만, 월 100만 원은 약 24만~70만">
+<div class="bar-row">
+<div class="bl"><b>월 10만 원</b><span>약 2.4만~7만</span></div>
+<div class="track"><div class="range" style="left:3%;width:5.75%"></div></div>
+</div>
+<div class="bar-row">
+<div class="bl"><b>월 100만 원</b><span>약 24만~70만</span></div>
+<div class="track"><div class="range" style="left:30%;width:57.5%"></div></div>
+</div>
+<div class="scale"><span>0</span><span>20만</span><span>40만</span><span>60만</span><span>80만</span></div>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th>목표</th><th>필요한 월 페이지뷰 (RPM 1~3달러, 환율 1,400원 가정)</th></tr></thead>
+<tbody>
+<tr><td>월 10만 원</td><td>약 2.4만~7만</td></tr>
+<tr><td>월 100만 원</td><td>약 24만~70만</td></tr>
+</tbody></table></div>
+<p>개발자와 메이커는 광고 차단기를 많이 쓰고, 도구 사이트는 한 번 방문에 페이지를 적게 넘기므로 실제로는 이보다 더 필요할 수 있다. 실제 판단은 승인받은 뒤 내 계정의 국가별 RPM을 보고 해야 한다. 영어 페이지를 함께 내면 단가가 높은 방문자가 들어온다는 점은 자료들이 일치한다.</p>
+
+<h3 id="s3-4">3.4 애드센스와 함께 둘 것</h3>
+<ul>
+<li><strong>부품 제휴 링크.</strong> "이 센서를 사려면" 하는 구매 의도와 바로 이어져서 이런 사이트와 잘 맞는다. 수수료를 받는다는 사실을 눈에 잘 띄는 곳에 표시해야 한다(공정위 추천·보증 심사지침). 쿠팡 파트너스와 알리익스프레스의 수수료율은 <span class="badge">미확인</span>이다.</li>
+<li><strong>유료 기능과 학교 라이선스.</strong> Wokwi가 이 구조다. 방문자 한 명당 버는 돈은 구독이나 학교 판매 쪽이 훨씬 크다는 것이 일반적인 견해다. 처음부터 계정과 유료 기능을 붙일 수 있게 구조를 잡아 두면 나중에 덜 고친다.</li>
+<li>키트·강의 판매, 부품 판매처 스폰서, 후원.</li>
+</ul>
+
+<h3 id="s3-5">3.5 한국의 법과 세금</h3>
+<ul>
+<li>수익이 지속적으로 나면 사업자등록이 필요하다는 것이 국세청 안내다. 웹사이트 광고 수익이 어느 업종에 해당하는지, 부가세 영세율이 적용되는지는 수익이 나기 전에 세무서나 세무사에게 확인해야 한다. 종합소득세는 사업자등록 여부와 상관없이 다음 해 5월에 신고한다.</li>
+<li>유럽 방문자에게 맞춤 광고를 내려면 Google 인증 동의 관리 도구가 필요하다. 애드센스의 "개인 정보 보호 및 메시지" 기능을 켜면 된다.</li>
+<li>학생이 많이 오는 사이트이므로 만 13세 미만 대상 구역은 아동 대상 처리로 태그해야 하고 맞춤 광고가 금지된다. 한국은 만 14세 미만의 개인정보를 처리할 때 법정대리인 동의가 필요하다. 회원가입을 받지 않으면 이 부담이 크게 줄어든다.</li>
+</ul>
+
+<h3 id="s3-6">3.6 검색 노출</h3>
+<ul>
+<li>화면마다 고유한 주소가 있어야 하고, 주소의 <code>#</code> 대신 History API를 쓰며, 링크는 <code>&lt;a href&gt;</code>로 만들어야 Google이 따라간다.</li>
+<li>캔버스 안의 내용은 Google이 읽지 못하므로 보드와 센서마다 글로 된 페이지가 필요하다. 이것은 승인 요건(3.1)과 같은 일이다.</li>
+<li>틀만 같고 내용이 빈약한 페이지를 대량으로 찍어내면 스팸 정책에 걸릴 수 있다.</li>
+<li>광고 자리는 미리 높이를 잡아 두고, 무거운 3D는 사용자가 누른 뒤에 불러오는 편이 속도 지표에 유리하다.</li>
+</ul>
+
+<h2 id="s4">4. 게임</h2>
+
+<h3 id="s4-1">4.1 책과 저작권</h3>
+<ul>
+<li>링크의 책은 『좀비 아포칼립스: 오픈 하드웨어를 이용한 인류 생존 가이드』(사이먼 몽크 지음, 배장열 옮김, 제이펍, 2016, 절판)이고, 원서는 Simon Monk의 <em>The Maker's Guide to the Zombie Apocalypse</em>(No Starch Press, 2015)다.</li>
+<li>책의 내용은 발전(자전거 발전기, 태양광), 좀비 경보(PIR, 트립와이어), 라즈베리 파이 감시 카메라, 문 열림 감지, 연기·온도 감시, 통제 센터, 좀비 유인 장치, 생존자 통신(모스 부호, 햅틱) 순서로 되어 있다. 예제 코드는 저자가 GitHub에 MIT로 공개했다.</li>
+<li><strong>가져다 써도 되는 것</strong>: "전자공작으로 좀비를 막는다"는 발상, PIR·트립와이어·태양광 같은 일반적인 회로. 게임의 장르, 배경, 규칙은 아이디어로 보아 보호하지 않는 것이 기본이다.</li>
+<li><strong>허락이 필요한 것</strong>: 책 제목을 내세우는 것, 본문 문장, 삽화와 배선도, 책의 프로젝트 순서와 구성을 그대로 옮기는 것. 책의 프로젝트 20개를 같은 순서로 레벨로 만드는 것은 피해야 한다.</li>
+</ul>
+
+<h3 id="s4-2">4.2 비슷한 게임과 시장 크기</h3>
+<p class="small">SteamSpy 추정치이고 오차가 크다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>게임</th><th>리뷰 수</th><th>보유자 추정</th></tr></thead>
+<tbody>
+<tr><td>PC Building Simulator</td><td class="num">약 4.2만</td><td class="num">200만~500만</td></tr>
+<tr><td>They Are Billions</td><td class="num">약 4.6만</td><td class="num">200만~500만</td></tr>
+<tr><td>Infection Free Zone</td><td class="num">약 1.7만</td><td class="num">50만~100만</td></tr>
+<tr><td>while True: learn()</td><td class="num">약 7,400</td><td class="num">50만~100만</td></tr>
+<tr><td>Turing Complete</td><td class="num">약 4,000</td><td class="num">20만~50만</td></tr>
+<tr><td>Shenzhen I/O</td><td class="num">약 3,800</td><td class="num">20만~50만</td></tr>
+<tr><td>Electrician Simulator</td><td class="num">약 2,900</td><td class="num">10만~20만</td></tr>
+<tr><td>Retro Gadgets</td><td class="num">약 460</td><td class="num">2만~5만</td></tr>
+</tbody></table></div>
+<ul>
+<li>PC Building Simulator는 학생 개발자가 itch.io에 올린 무료 데모가 퍼지면서 시작됐고, 퍼블리셔가 붙은 뒤 얼리 액세스 첫 달에 10만 장이 팔렸다. 프랜차이즈 전체로는 200만 장을 넘겼다.</li>
+<li>프로그래밍·공학 게임은 잘된 경우가 10만~30만 장이다. Retro Gadgets처럼 실제 전자공작에 가까울수록 1만~2만 장 수준에 머문 사례가 있다. 즉 <strong>"진짜에 가까울수록 덜 팔리는" 경향</strong>이 있다.</li>
+<li>2025년 Steam 출시작의 약 66%가 매출 1,000달러에 못 미쳤다는 추정이 있다.</li>
+<li>실제 마이크로컨트롤러와 좀비 방어를 합친 게임은 찾지 못했다. 가까운 것은 코드로 타워를 짜는 타워 디펜스 정도다.</li>
+</ul>
+
+<h3 id="s4-3">4.3 엔진</h3>
+<ul>
+<li><strong>three.js에 머무는 것을 권한다.</strong> 교육 사이트와 게임이 같은 시뮬레이션 코어를 쓰려면 코어를 화면과 분리한 TypeScript 모듈로 만드는 것이 가장 덜 버린다. Unity나 Godot으로 옮기면 코어를 다시 써야 한다. (조사 결과가 아니라 판단이다.)</li>
+<li>Unity는 런타임 요금이 취소됐고 연 매출 20만 달러까지 무료다. Unreal은 제품별 매출 100만 달러까지 로열티가 없다. Godot 4는 C# 프로젝트를 웹으로 내보낼 수 없다.</li>
+<li>배포는 itch.io(수수료 기본 10%, 조절 가능)에서 시작하고, 반응이 있으면 Steam(등록비 100달러, 수수료 30%)으로 간다. 웹 게임을 데스크톱 앱으로 싸서 Steam에 내는 경로의 구체적 사례는 이번에 확인하지 못했다(<span class="badge">미확인</span>).</li>
+</ul>
+
+<h3 id="s4-4">4.4 에셋</h3>
+<ul>
+<li>Kenney는 CC0라 상업 이용과 무표기가 가능하다. Synty는 상업 게임에 쓸 수 있지만 에셋 자체를 다시 배포하면 안 된다. Mixamo 애니메이션은 게임에 넣어 쓰는 것은 가능하다는 설명을 확인했지만 공식 원문은 열지 못했다(<span class="badge">미확인</span>).</li>
+<li>AI로 만든 그림이나 모델이 플레이어 눈에 보이면 Steam에 공개해야 한다. 코딩 보조 도구는 2026년 1월부터 공개 대상에서 빠졌다.</li>
+</ul>
+
+<h3 id="s4-5">4.5 한국 등급분류</h3>
+<ul>
+<li>원칙은 게임을 유통하기 전에 등급분류를 받는 것이다.</li>
+<li>개인이 비영리로 단순 공개하려고 만든 게임은 면제된다. 청소년이용불가 수준의 내용이 있으면 면제되지 않는다.</li>
+<li><strong>광고가 붙은 무료 웹 게임이 "비영리"에 해당하는지는</strong> <span class="badge">미확인</span>이다. 사이트에 애드센스를 붙인 채 게임을 올리면 면제를 못 받을 수 있다고 보고 게임물관리위원회에 미리 물어봐야 한다.</li>
+<li>전체이용가~15세 PC 게임은 설문에 답하면 이틀쯤 뒤 등급이 나오는 간소화 심의가 있다. 좀비를 총 없이 막는 구성은 수위를 낮추기 쉬워서 유리하다.</li>
+<li>Steam이 자체등급분류사업자로 지정됐는지, 개인이 사업자등록 없이 신청할 수 있는지는 <span class="badge">미확인</span>이다.</li>
+</ul>
+
+<h3 id="s4-6">4.6 설계에서 가장 큰 위험</h3>
+<p>기술보다 "재미있는가"가 더 큰 위험이다.</p>
+<ul>
+<li>Zachtronics의 Zach Barth는 사람이 시행착오로만 배우므로 글로 된 튜토리얼은 잘 통하지 않는다고 했다. 또 "화학 게임처럼 보이지만 실제로는 프로그래밍"이었던 SpaceChem은 팔기 어려웠다고 돌아봤다. 이 게임도 "좀비 게임처럼 보이지만 실제로는 배선 공부"가 되면 같은 문제를 겪는다.</li>
+<li>배선을 틀렸을 때 좀비가 들어오는 장면이 곧 피드백이자 재미여야 한다. 실패가 재미있어야 다시 한다.</li>
+<li>핀을 하나하나 꽂는 반복 작업은 한 번 배운 뒤에는 줄여 줘야 한다.</li>
+</ul>
+
+<h2 id="s5">5. 권하는 순서</h2>
+<ol class="timeline">
+<li><span class="n">1</span><div class="step"><p><strong>시뮬레이션 코어를 화면과 떼어 만든다.</strong> 환경 값(습도, 거리, 밝기, 움직임)이 바뀌면 센서 출력이 바뀌고, 보드 로직이 돌고, 출력 장치가 반응하는 흐름을 TypeScript 모듈로 만든다. 사이트와 게임이 함께 쓴다.</p></div></li>
+<li><span class="n">2</span><div class="step"><p><strong>사이트 첫 버전 (3~6개월).</strong> 보드 2~3종과 센서 6~8종, 3D 사건 타임라인, 예제 중심, 서버 없음. 동시에 보드·센서별 글 페이지를 20~30개 쓴다. 이 글 페이지가 검색 유입과 애드센스 승인을 모두 맡는다.</p></div></li>
+<li><span class="n">3</span><div class="step"><p><strong>애드센스 신청과 제휴 링크.</strong> 광고는 글 페이지에 넣는다. 내 계정의 실제 RPM을 보고 수익 계획을 다시 잡는다.</p></div></li>
+<li><span class="n">4</span><div class="step"><p><strong>게임 프로토타입 (2~4주).</strong> 방 하나를 위에서 내려다보는 화면에서 PIR·부저·LED를 보드에 잇고 밤을 한 번 넘긴다. 프로그래밍은 빼고 배선만 넣는다. "틀리면 뚫린다"가 재미있는지만 본다.</p></div></li>
+<li><span class="n">5</span><div class="step"><p><strong>itch.io에 무료 공개.</strong> PC Building Simulator가 간 길이다. 반응과 플레이 영상을 본다.</p></div></li>
+<li><span class="n">6</span><div class="step">
+<div class="branch">
+<div class="yes"><strong>반응이 있으면</strong> 부품 10종 안팎, 밤 3~5번, 간단한 조건 로직을 넣은 수직 단면을 만들고 Steam 페이지를 열어 위시리스트를 모은다.</div>
+<div class="noo"><strong>반응이 없으면</strong> 같은 내용을 사이트의 "도전 과제"로 돌려쓴다. 코어가 같아서 버리는 것이 거의 없다.</div>
+</div></div></li>
+<li><span class="n">7</span><div class="step"><p><strong>3D 프린팅 케이스 생성기</strong>는 사이트에 방문자가 생긴 뒤에 붙인다.</p></div></li>
+</ol>
+
+<h2 id="s6">6. 직접 확인해야 하는 것</h2>
+<div class="table-wrap wide"><table>
+<thead><tr><th>무엇을</th><th>어디에</th></tr></thead>
+<tbody>
+<tr><td>광고 수익이 있는 사이트에서 Raspberry Pi 이름을 쓰는 것이 "상업적 사용"인지</td><td>Raspberry Pi Ltd</td></tr>
+<tr><td>웹사이트 광고 수익의 사업자등록 유형과 부가세 영세율</td><td>세무서 또는 세무사</td></tr>
+<tr><td>광고가 붙은 무료 웹 게임이 등급분류 면제 대상인지</td><td>게임물관리위원회</td></tr>
+<tr><td>한국인 개인 개발자가 Steam에 낼 때 등급을 직접 받아야 하는지</td><td>게임물관리위원회, GCRB</td></tr>
+<tr><td>쿠팡 파트너스·알리익스프레스 수수료율과 표시 문구</td><td>각 제휴 프로그램 약관</td></tr>
+<tr><td>교육용 시뮬레이터가 H5 Games Ads 대상인지</td><td>Google 애드센스</td></tr>
+</tbody></table></div>
+
+<h2 id="s7">7. 출처</h2>
+
+<details class="src">
+<summary>시뮬레이터 <span>· 링크 26개</span></summary>
+<ul>
+<li>Wokwi 가격: <a href="https://wokwi.com/pricing" target="_blank" rel="noopener">https://wokwi.com/pricing</a> · 교실용: <a href="https://wokwi.com/classroom" target="_blank" rel="noopener">https://wokwi.com/classroom</a></li>
+<li>avr8js: <a href="https://github.com/wokwi/avr8js" target="_blank" rel="noopener">https://github.com/wokwi/avr8js</a> · rp2040js: <a href="https://github.com/wokwi/rp2040js" target="_blank" rel="noopener">https://github.com/wokwi/rp2040js</a> · wokwi-elements: <a href="https://github.com/wokwi/wokwi-elements" target="_blank" rel="noopener">https://github.com/wokwi/wokwi-elements</a></li>
+<li>Wokwi ESP32 안내: <a href="https://docs.wokwi.com/guides/esp32" target="_blank" rel="noopener">https://docs.wokwi.com/guides/esp32</a> · 커스텀 칩 API: <a href="https://docs.wokwi.com/chips-api/getting-started" target="_blank" rel="noopener">https://docs.wokwi.com/chips-api/getting-started</a></li>
+<li>Wokwi 센서 부품: <a href="https://docs.wokwi.com/parts/wokwi-dht22" target="_blank" rel="noopener">https://docs.wokwi.com/parts/wokwi-dht22</a> · <a href="https://docs.wokwi.com/parts/wokwi-hc-sr04" target="_blank" rel="noopener">https://docs.wokwi.com/parts/wokwi-hc-sr04</a></li>
+<li>Velxio: <a href="https://github.com/davidmonterocrespo24/velxio" target="_blank" rel="noopener">https://github.com/davidmonterocrespo24/velxio</a> · <a href="https://developer.espressif.com/blog/2026/07/velxio-browser-based-esp32-simulation/" target="_blank" rel="noopener">https://developer.espressif.com/blog/2026/07/velxio-browser-based-esp32-simulation/</a></li>
+<li>Cirkit Designer: <a href="https://developer.espressif.com/blog/2026/10/cirkit-esp32-s3-browser-simulation/" target="_blank" rel="noopener">https://developer.espressif.com/blog/2026/10/cirkit-esp32-s3-browser-simulation/</a></li>
+<li>Espressif QEMU: <a href="https://github.com/espressif/qemu" target="_blank" rel="noopener">https://github.com/espressif/qemu</a> · esp32sim 소개: <a href="https://braindetox.kr/en/posts/esp32sim_browser_firmware_emulator.html" target="_blank" rel="noopener">https://braindetox.kr/en/posts/esp32sim_browser_firmware_emulator.html</a></li>
+<li>MicroPython: <a href="https://github.com/micropython/micropython" target="_blank" rel="noopener">https://github.com/micropython/micropython</a> · qemu-wasm: <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">https://github.com/ktock/qemu-wasm</a></li>
+<li>arduino-cli: <a href="https://github.com/arduino/arduino-cli" target="_blank" rel="noopener">https://github.com/arduino/arduino-cli</a> · avr-gcc-wasm: <a href="https://www.jsdelivr.com/package/npm/@horang-corp/avr-gcc-wasm" target="_blank" rel="noopener">https://www.jsdelivr.com/package/npm/@horang-corp/avr-gcc-wasm</a></li>
+<li>Arduino 상표 안내: <a href="https://www.arduino.cc/en/trademark/guides/trademark-guide-for-websites-and-publications/" target="_blank" rel="noopener">https://www.arduino.cc/en/trademark/guides/trademark-guide-for-websites-and-publications/</a></li>
+<li>Raspberry Pi 상표 규정: <a href="https://www.raspberrypi.com/trademark-rules/" target="_blank" rel="noopener">https://www.raspberrypi.com/trademark-rules/</a></li>
+<li>Fritzing 부품: <a href="https://github.com/fritzing/fritzing-parts" target="_blank" rel="noopener">https://github.com/fritzing/fritzing-parts</a> · KiCad 라이브러리 라이선스: <a href="https://kicad.org/libraries/license/" target="_blank" rel="noopener">https://kicad.org/libraries/license/</a></li>
+<li>three.js 내보내기: <a href="https://github.com/mrdoob/three.js/tree/dev/examples/jsm/exporters" target="_blank" rel="noopener">https://github.com/mrdoob/three.js/tree/dev/examples/jsm/exporters</a> · manifold: <a href="https://github.com/elalish/manifold" target="_blank" rel="noopener">https://github.com/elalish/manifold</a> · three-bvh-csg: <a href="https://github.com/gkjohnson/three-bvh-csg" target="_blank" rel="noopener">https://github.com/gkjohnson/three-bvh-csg</a> · openscad-wasm: <a href="https://github.com/openscad/openscad-wasm" target="_blank" rel="noopener">https://github.com/openscad/openscad-wasm</a></li>
+</ul>
+</details>
+
+<details class="src">
+<summary>수익화 <span>· 링크 16개</span></summary>
+<ul>
+<li>애드센스 자격: <a href="https://support.google.com/adsense/answer/9724?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/9724?hl=en</a></li>
+<li>사이트 준비 안내: <a href="https://support.google.com/adsense/answer/10015918?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/10015918?hl=en</a></li>
+<li>게시자 정책: <a href="https://support.google.com/adsense/answer/10502938?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/10502938?hl=en</a></li>
+<li>광고 게재 위치 정책: <a href="https://support.google.com/adsense/answer/1346295?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/1346295?hl=en</a></li>
+<li>필수 개인정보 고지: <a href="https://support.google.com/adsense/answer/1348695?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/1348695?hl=en</a></li>
+<li>ads.txt: <a href="https://support.google.com/adsense/answer/12171612?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/12171612?hl=en</a></li>
+<li>H5 Games Ads: <a href="https://support.google.com/adsense/answer/9959170?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/9959170?hl=en</a></li>
+<li>동의 관리 도구 요건: <a href="https://support.google.com/adsense/answer/13554116?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/13554116?hl=en</a></li>
+<li>아동 대상 처리 태그: <a href="https://support.google.com/adsense/answer/3248194?hl=en" target="_blank" rel="noopener">https://support.google.com/adsense/answer/3248194?hl=en</a></li>
+<li>국세청 1인 미디어 창작자 안내: <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148941483" target="_blank" rel="noopener">https://www.korea.kr/news/policyNewsView.do?newsId=148941483</a></li>
+<li>개인정보처리방침 작성지침: <a href="https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=414" target="_blank" rel="noopener">https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=414</a></li>
+<li>공정위 추천·보증 심사지침 보도자료: <a href="https://m.korea.kr/briefing/policyBriefingView.do?newsId=156635544" target="_blank" rel="noopener">https://m.korea.kr/briefing/policyBriefingView.do?newsId=156635544</a></li>
+<li>JavaScript 사이트 검색 기본: <a href="https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics" target="_blank" rel="noopener">https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics</a></li>
+<li>스팸 정책: <a href="https://developers.google.com/search/docs/essentials/spam-policies" target="_blank" rel="noopener">https://developers.google.com/search/docs/essentials/spam-policies</a></li>
+<li>수익 일화(신뢰도 낮음): <a href="https://www.indiehackers.com/post/i-built-a-free-no-login-tools-site-and-it-quietly-made-90-with-adsense-this-month-842b010af3" target="_blank" rel="noopener">https://www.indiehackers.com/post/i-built-a-free-no-login-tools-site-and-it-quietly-made-90-with-adsense-this-month-842b010af3</a> · <a href="https://calcnara.com/guides/blog-revenue-guide" target="_blank" rel="noopener">https://calcnara.com/guides/blog-revenue-guide</a></li>
+</ul>
+</details>
+
+<details class="src">
+<summary>게임 <span>· 링크 22개</span></summary>
+<ul>
+<li>책(알라딘): <a href="https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=97101050" target="_blank" rel="noopener">https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=97101050</a> · 원서: <a href="https://nostarch.com/zombies" target="_blank" rel="noopener">https://nostarch.com/zombies</a> · 예제 코드: <a href="https://github.com/simonmonk/zombies" target="_blank" rel="noopener">https://github.com/simonmonk/zombies</a></li>
+<li>게임 저작권 판례 기사: <a href="https://www.gamemeca.com/view.php?gid=1697159" target="_blank" rel="noopener">https://www.gamemeca.com/view.php?gid=1697159</a> · <a href="https://www.lawtimes.co.kr/news/articleView.html?idxno=108887" target="_blank" rel="noopener">https://www.lawtimes.co.kr/news/articleView.html?idxno=108887</a></li>
+<li>PC Building Simulator 판매: <a href="https://gamesbeat.com/pc-building-simulator-rigs-up-more-than-100000-in-sales/" target="_blank" rel="noopener">https://gamesbeat.com/pc-building-simulator-rigs-up-more-than-100000-in-sales/</a> · <a href="https://www.gamedeveloper.com/press-release/dream-it-build-it-benchmark-it-pc-building-simulator-2-launches-today-on-epic-games-store" target="_blank" rel="noopener">https://www.gamedeveloper.com/press-release/dream-it-build-it-benchmark-it-pc-building-simulator-2-launches-today-on-epic-games-store</a></li>
+<li>SteamSpy: <a href="https://steamspy.com/" target="_blank" rel="noopener">https://steamspy.com/</a> · 리뷰 수와 판매량: <a href="https://newsletter.gamediscover.co/p/what-steam-review-count-tells-us" target="_blank" rel="noopener">https://newsletter.gamediscover.co/p/what-steam-review-count-tells-us</a></li>
+<li>Unity 요금: <a href="https://unity.com/products/pricing-updates" target="_blank" rel="noopener">https://unity.com/products/pricing-updates</a> · Unreal 라이선스: <a href="https://www.unrealengine.com/en-US/license" target="_blank" rel="noopener">https://www.unrealengine.com/en-US/license</a></li>
+<li>Godot 웹 내보내기: <a href="https://docs.godotengine.org/en/stable//tutorials/export/exporting_for_web.html" target="_blank" rel="noopener">https://docs.godotengine.org/en/stable//tutorials/export/exporting_for_web.html</a></li>
+<li>WebGPU 지원: <a href="https://web.dev/blog/webgpu-supported-major-browsers" target="_blank" rel="noopener">https://web.dev/blog/webgpu-supported-major-browsers</a></li>
+<li>Steam 등록비: <a href="https://partner.steamgames.com/doc/gettingstarted/appfee" target="_blank" rel="noopener">https://partner.steamgames.com/doc/gettingstarted/appfee</a> · itch.io 정산: <a href="https://itch.io/docs/creators/payments" target="_blank" rel="noopener">https://itch.io/docs/creators/payments</a></li>
+<li>Steam 출시작 매출 추정: <a href="https://gamesradar.com/games/over-5-000-games-released-on-steam-this-year-didnt-make-enough-money-to-recover-the-usd100-fee-to-put-a-game-on-valves-store-research-estimates" target="_blank" rel="noopener">https://gamesradar.com/games/over-5-000-games-released-on-steam-this-year-didnt-make-enough-money-to-recover-the-usd100-fee-to-put-a-game-on-valves-store-research-estimates</a></li>
+<li>Kenney 라이선스: <a href="https://kenney.nl/support" target="_blank" rel="noopener">https://kenney.nl/support</a> · Synty 라이선스: <a href="https://syntystore.com/pages/licences-overview" target="_blank" rel="noopener">https://syntystore.com/pages/licences-overview</a></li>
+<li>Steam AI 공개 규칙: <a href="https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/" target="_blank" rel="noopener">https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/</a></li>
+<li>비영리 게임 등급분류 면제(문체부): <a href="https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=17434" target="_blank" rel="noopener">https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=17434</a></li>
+<li>민간 등급분류 확대: <a href="https://news.bizwatch.co.kr/article/mobile/2026/11/03/0019" target="_blank" rel="noopener">https://news.bizwatch.co.kr/article/mobile/2026/11/03/0019</a></li>
+<li>Zach Barth 인터뷰: <a href="https://www.gamedeveloper.com/design/spacechem-s-zach-barth-on-educational-games-tutorial-design" target="_blank" rel="noopener">https://www.gamedeveloper.com/design/spacechem-s-zach-barth-on-educational-games-tutorial-design</a></li>
+</ul>
+</details>
+
+</main>
+</div>
+</body>
+</html>

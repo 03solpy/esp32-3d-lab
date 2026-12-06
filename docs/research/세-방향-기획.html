@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세 방향 기획</title>
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#ffffff; --surface-2:#f0eee8; --text:#22221f; --muted:#66645c;
+  --line:#dedbd2; --accent:#2f5d8a; --accent-soft:#e3ecf5;
+  --ok:#2e7044; --ok-soft:#e4f1e7; --warn:#8a5a12; --warn-soft:#f7ecd8; --no:#9b3a32; --no-soft:#f6e3e0;
+  --badge:#8a5a12; --badge-soft:#f7ecd8;
+  --a:#2f5d8a; --b:#6a4c93; --c:#2e7044;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17181a; --surface:#202124; --surface-2:#2a2b2f; --text:#e6e4de; --muted:#a3a097;
+    --line:#37383c; --accent:#8db6df; --accent-soft:#243444;
+    --ok:#8fcc9f; --ok-soft:#1f3326; --warn:#e2b56a; --warn-soft:#3a2f1c; --no:#e79a90; --no-soft:#3b2421;
+    --badge:#e2b56a; --badge-soft:#3a2f1c;
+    --a:#8db6df; --b:#b9a2dc; --c:#8fcc9f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",sans-serif;
+  font-size:16px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--accent)}
+.layout{max-width:1180px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:1fr;gap:32px}
+@media (min-width:960px){.layout{grid-template-columns:240px minmax(0,1fr);padding:0 24px}}
+/* TOC */
+.toc{padding-top:16px}
+@media (min-width:960px){.toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:32px 0}}
+.toc details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.toc summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+.toc ol{list-style:none;margin:8px 0 0;padding:0;font-size:14px;line-height:1.5}
+.toc li{margin:5px 0}
+.toc ol ol{margin:4px 0 6px 12px;font-size:13px}
+.toc a{color:var(--text);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+main{min-width:0;padding:16px 0 80px}
+@media (min-width:960px){main{padding-top:32px}}
+header.doc h1{font-size:clamp(22px,4.5vw,30px);line-height:1.35;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+.note{background:var(--surface-2);border-left:3px solid var(--muted);padding:12px 16px;border-radius:0 8px 8px 0;font-size:15px}
+.key{background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+h2{font-size:22px;margin:48px 0 14px;padding-top:8px;border-top:1px solid var(--line);scroll-margin-top:12px}
+h3{font-size:18px;margin:32px 0 10px;scroll-margin-top:12px}
+h4{font-size:16px;margin:20px 0 8px}
+ul,ol{padding-left:1.3em}
+li{margin:6px 0}
+.badge{display:inline-block;font-size:12px;font-weight:600;line-height:1.4;padding:1px 7px;border-radius:999px;
+  color:var(--badge);background:var(--badge-soft);border:1px solid currentColor;vertical-align:1px;white-space:nowrap}
+/* direction cards */
+.dirs{display:grid;grid-template-columns:1fr;gap:14px;margin:14px 0}
+@media (min-width:760px){.dirs{grid-template-columns:repeat(3,1fr)}}
+.dir{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:4px solid var(--dc)}
+.dir.a{--dc:var(--a)} .dir.b{--dc:var(--b)} .dir.c{--dc:var(--c)}
+.dir .letter{display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;color:var(--surface);background:var(--dc);margin-right:8px}
+.dir .name{font-weight:700;font-size:17px}
+.dir dl{margin:10px 0 0;font-size:14.5px;line-height:1.55}
+.dir dt{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:8px}
+.dir dd{margin:2px 0 0}
+.dir a.go{display:inline-block;margin-top:10px;font-size:13.5px}
+/* tables */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--surface-2);font-weight:600;white-space:nowrap}
+tbody th{white-space:normal;min-width:120px}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.wide table{min-width:680px}
+th.pick,td.pick{background:var(--ok-soft)}
+thead th.pick{color:var(--ok);border-top:3px solid var(--ok)}
+.pickmark{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;border-radius:999px;background:var(--ok);color:var(--surface);margin-left:6px;vertical-align:1px}
+/* include / drop */
+.split{display:grid;grid-template-columns:1fr;gap:14px;margin:14px 0}
+@media (min-width:820px){.split{grid-template-columns:1fr 1fr}}
+.pane{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:var(--surface)}
+.pane h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+.pane h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--pc)}
+.pane ul{margin:0;padding-left:1.1em;font-size:15px}
+.pane ul ul{margin-top:4px}
+.pane.inc{--pc:var(--ok);border-top:4px solid var(--ok);background:linear-gradient(var(--ok-soft),var(--surface) 70px)}
+.pane.drop{--pc:var(--no);border-top:4px solid var(--no);background:linear-gradient(var(--no-soft),var(--surface) 70px)}
+.pane.drop li{color:var(--text)}
+.limit{background:var(--surface-2);border-radius:10px;padding:12px 16px}
+.limit h3{margin:0 0 6px;font-size:16px}
+.limit p{margin:0}
+/* loop */
+.loop{display:grid;grid-template-columns:1fr;gap:0;margin:16px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+@media (min-width:700px){.loop{grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:center;gap:6px}}
+.loop .node{background:var(--accent-soft);border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:10px 12px;text-align:center;font-weight:600;font-size:14.5px}
+.loop .node small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.loop .arr{color:var(--accent);text-align:center;font-size:18px;line-height:1.2;padding:4px 0}
+.loop .arr::before{content:"↓"}
+@media (min-width:700px){.loop .arr::before{content:"→"}}
+.loop .back{grid-column:1/-1;margin-top:10px;text-align:center;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+/* modes */
+.modes{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+@media (min-width:700px){.modes{grid-template-columns:1fr 1fr}}
+/* timeline */
+.timeline{list-style:none;padding:0;margin:16px 0;position:relative}
+.timeline::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.timeline>li{position:relative;padding-left:48px;margin:0 0 18px}
+.timeline .n{position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--surface);
+  border:2px solid var(--accent);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.timeline .step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.timeline .step p{margin:0}
+.branch{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media (min-width:760px){.branch{grid-template-columns:repeat(3,1fr)}}
+.branch>div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px;border-left:3px solid var(--bc)}
+.branch .to{display:block;font-size:12px;font-weight:700;color:var(--bc);margin-bottom:2px}
+.branch .b1{--bc:var(--b)} .branch .b2{--bc:var(--c)} .branch .b3{--bc:var(--muted)}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="목차">
+<details open>
+<summary>목차</summary>
+<ol>
+<li><a href="#s1">1. 한눈에 보기</a></li>
+<li><a href="#s2">2. 세 방향이 함께 쓰는 것</a></li>
+<li><a href="#s3">3. A — 모방형 교육 사이트</a></li>
+<li><a href="#s4">4. B — 시뮬레이션 사이트</a>
+  <ol><li><a href="#s4-1">4.1 AI 조수</a></li></ol></li>
+<li><a href="#s5">5. C — 데스크톱 게임</a>
+  <ol><li><a href="#s5-1">5.1 엔진 — 고도, 언리얼, Bevy</a></li></ol></li>
+<li><a href="#s6">6. 권하는 진행</a></li>
+<li><a href="#s7">7. 정해 주셔야 하는 것</a></li>
+</ol>
+</details>
+</nav>
+
+<main>
+<header class="doc">
+<h1>세 방향 기획 — 모방형 사이트, 시뮬레이션 사이트, 데스크톱 게임</h1>
+<p class="meta">작성일: 2026-11-22</p>
+<p class="note">앞선 조사(「3D 하드웨어 시뮬레이터 사이트와 좀비 방어 게임」)와 Robotics Lab 벤치마킹을 바탕으로, 세 방향 각각에 무엇을 넣고 무엇을 덜지 정리한다. 코드는 AI에게 시켜서 짜는 것(바이브코딩)을 전제로 한다. 엔진 비교와 일정은 조사한 사실이 아니라 판단이므로, 프로토타입으로 확인해야 한다.</p>
+</header>
+
+<h2 id="s1">1. 한눈에 보기</h2>
+
+<div class="dirs">
+<div class="dir a">
+<div><span class="letter">A</span><span class="name">모방형 교육 사이트</span></div>
+<dl>
+<dt>서버</dt><dd>없다 (정적 호스팅)</dd>
+<dt>매달 드는 돈</dt><dd>도메인 값 정도</dd>
+<dt>첫 버전까지</dt><dd>2~3개월</dd>
+</dl>
+<a class="go" href="#s3">3장 보기 →</a>
+</div>
+<div class="dir b">
+<div><span class="letter">B</span><span class="name">시뮬레이션 사이트</span></div>
+<dl>
+<dt>서버</dt><dd>컴파일 서버가 필요하다</dd>
+<dt>매달 드는 돈</dt><dd>서버비 + AI 사용료. 사용자가 늘수록 늘어난다</dd>
+<dt>첫 버전까지</dt><dd>A에 더해 3~4개월</dd>
+</dl>
+<a class="go" href="#s4">4장 보기 →</a>
+</div>
+<div class="dir c">
+<div><span class="letter">C</span><span class="name">데스크톱 게임</span></div>
+<dl>
+<dt>서버</dt><dd>없다 (플레이어 PC에서 계산)</dd>
+<dt>매달 드는 돈</dt><dd>없다</dd>
+<dt>첫 버전까지</dt><dd>프로토타입 1개월, 출시까지 1년 이상</dd>
+</dl>
+<a class="go" href="#s5">5장 보기 →</a>
+</div>
+</div>
+
+<div class="table-wrap wide">
+<table>
+<thead><tr><th></th><th>A. 모방형 교육 사이트</th><th>B. 시뮬레이션 사이트</th><th>C. 데스크톱 게임</th></tr></thead>
+<tbody>
+<tr><th>코드가 실제로 도는가</th><td>아니다. 미리 짠 동작을 재생한다</td><td>그렇다. 컴파일한 펌웨어를 에뮬레이터가 실행한다</td><td>처음에는 아니다. 나중에 "진짜 코드 모드"를 붙일 수 있다</td></tr>
+<tr><th>서버</th><td>없다 (정적 호스팅)</td><td>컴파일 서버가 필요하다</td><td>없다 (플레이어 PC에서 계산)</td></tr>
+<tr><th>매달 드는 돈</th><td>도메인 값 정도</td><td>서버비 + AI 사용료. 사용자가 늘수록 늘어난다</td><td>없다</td></tr>
+<tr><th>돈을 버는 길</th><td>광고, 부품 제휴 링크</td><td>유료 구독, 학교 라이선스</td><td>게임 판매</td></tr>
+<tr><th>가장 큰 위험</th><td>Robotics Lab과 비슷해 보이는 것</td><td>운영비가 수익보다 큰 것, 악용</td><td>재미가 없는 것, 범위가 커지는 것</td></tr>
+<tr><th>첫 버전까지</th><td>2~3개월</td><td>A에 더해 3~4개월</td><td>프로토타입 1개월, 출시까지 1년 이상</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="key"><strong>권하는 순서는 A → B → C다.</strong> A는 그 자체로 끝나는 것이 아니라 B의 무료 층이 되고, A와 B에서 만든 시뮬레이션 코어와 부품 데이터가 C의 재료가 된다. 다만 C의 재미는 일찍 확인해야 하므로, A를 만드는 동안 1개월짜리 게임 프로토타입을 따로 한 번 만들어 본다.</p>
+
+<h2 id="s2">2. 세 방향이 함께 쓰는 것</h2>
+<p>셋을 따로 만들면 혼자서는 감당할 수 없다. 아래 네 가지를 한 번 만들어 같이 쓴다.</p>
+<ul>
+<li><strong>부품 데이터.</strong> 보드와 센서마다 핀 이름, 전압, 치수, 설명을 한 파일로 정리한다. 사이트의 글 페이지, 3D 모델, 배선 검사, 게임의 부품 카드가 모두 이 파일에서 나온다. AI가 핀 번호나 전압을 틀리게 지어내는 일이 가장 위험하므로, 이 데이터만큼은 사람이 데이터시트와 대조한다.</li>
+<li><strong>환경 모델.</strong> 습도, 온도, 밝기, 거리, 움직임, 소리 같은 값이 시간에 따라 바뀌는 "사건 타임라인"이다. 사이트에서는 실습용 사건이고 게임에서는 좀비가 다가오는 것이 사건이다.</li>
+<li><strong>회로 모델.</strong> 어느 핀이 어느 핀과 이어졌는지, 전원이 맞는지, 단락이 없는지 검사한다. Robotics Lab도 이 검사를 한다(단락, 서로 다른 전원 연결, 3.3V 핀에 5V).</li>
+<li><strong>센서와 출력 장치의 동작.</strong> 환경 값을 받아 핀 신호를 내고, 핀 신호를 받아 불을 켜거나 소리를 낸다.</li>
+</ul>
+
+<p class="key"><strong>이 코어를 무슨 언어로 쓸지가 가장 먼저 정할 일이다.</strong></p>
+<ul>
+<li>게임을 진지하게 할 생각이면 <strong>Rust</strong>로 쓴다. 웹에서는 WASM으로 바꿔 쓰고, 게임에서는 그대로 쓴다. 컴파일러가 AI의 실수를 많이 잡아 주는 것도 바이브코딩에 유리하다. 대신 고칠 때마다 빌드를 기다려야 한다.</li>
+<li>사이트가 중심이고 게임은 나중 일이면 <strong>TypeScript</strong>로 쓴다. 지금 사이트와 바로 이어지고 가장 빨리 나온다. 대신 게임을 고도나 Bevy로 만들 때 코어를 다시 써야 한다.</li>
+</ul>
+
+<h4>바이브코딩에서 꼭 지킬 것</h4>
+<ul>
+<li>코어는 화면 없이 돌아가는 테스트를 붙인다. "거리 10cm면 버저 간격이 얼마"처럼 숫자로 확인할 수 있어야 AI가 스스로 고치고 검증한다. 3D 화면은 AI가 결과를 보지 못하므로 화면 캡처로 확인하는 절차를 따로 둔다.</li>
+<li>가져다 쓰는 라이브러리는 MIT나 Apache만 허용한다고 프로젝트 규칙에 적어 둔다. AI가 GPL 코드를 섞어 넣으면 사이트 소스를 공개해야 할 수 있다.</li>
+<li>교육 내용(전압, 핀 기능, 주의 사항)은 AI가 쓴 초안을 데이터시트와 대조한 뒤에 올린다. 틀린 설명 하나가 사이트의 신뢰를 깎는다.</li>
+</ul>
+
+<h2 id="s3">3. A — 모방형 교육 사이트</h2>
+<p>코드를 실제로 돌리지 않고, 코드와 사건에 따라 무슨 일이 벌어지는지를 보여 준다. Robotics Lab이 이 방식이다. 그 사이트와 겹치지 않으려면 같은 것을 다시 만들지 말고 그 사이트에 없는 것을 중심에 둔다.</p>
+
+<div class="split">
+<div class="pane inc">
+<h3>넣을 것</h3>
+<ul>
+<li><strong>3D 사건 타임라인.</strong> 이 방향의 중심이다. 슬라이더 하나가 아니라 장면에서 사건이 일어난다. 사람이 방에 들어오고, 화분의 흙이 마르고, 해가 지고, 가스가 샌다. 사건을 재생·멈춤·되감기할 수 있고, 그때 핀 신호가 어떻게 바뀌는지 그래프로 함께 보여 준다.</li>
+<li><strong>보드와 센서별 글 페이지.</strong> 주소가 따로 있는 HTML 페이지로 20~30개 이상 쓴다. 검색 유입과 애드센스 승인을 이 페이지들이 맡는다. Robotics Lab은 한 페이지에 해시 주소라서 이 부분이 약하다.</li>
+<li><strong>미션.</strong> 배선을 따라 잇고, 선마다 왜 그 핀인지 한 줄로 알려 준다. 이것은 Robotics Lab에서 배울 점이다.</li>
+<li><strong>배선 검사.</strong> 단락, 전압이 안 맞는 연결, 입력 전용 핀에 출력을 건 경우를 잡아 주고, 실제였다면 무슨 일이 생기는지(핀이 탄다, 보드가 꺼진다) 보여 준다.</li>
+<li><strong>숫자 바꿔 보기.</strong> 코드 전체를 편집하게 하지는 않되, 코드 안의 숫자 몇 개(지연 시간, 임계값, 핀 번호)는 바꿀 수 있게 한다. 미션의 동작을 그 숫자를 받는 함수로 짜고, 화면의 코드 글도 같은 숫자로 만들어 내면 코드와 동작이 어긋나지 않는다.</li>
+<li><strong>한국어.</strong> 처음부터 한국어로 내고, 영어는 글 페이지부터 붙인다.</li>
+<li><strong>부품 제휴 링크.</strong> 미션마다 "이 실습에 쓰는 부품" 목록을 두고 대가성 문구를 붙인다.</li>
+<li><strong>3D 프린팅 케이스 생성기.</strong> 방문자가 생긴 뒤에 붙인다. 서버가 필요 없어서 이 방향과 잘 맞는다.</li>
+</ul>
+</div>
+<div class="pane drop">
+<h3>덜 것</h3>
+<ul>
+<li>코드 편집기와 컴파일. 이것을 넣는 순간 B가 된다.</li>
+<li>회원가입과 저장. 없으면 개인정보 부담과 만 14세 미만 동의 문제가 크게 줄어든다. 진행 상황은 브라우저에만 저장한다.</li>
+<li>자유 배선에서의 프로그램 실행. 미션에 없는 회로는 배선 검사까지만 한다.</li>
+<li>보드 수. 처음에는 Uno, ESP32 DevKit, Pico 세 종으로 시작한다. 라즈베리 파이 4는 뺀다.</li>
+<li>Wi-Fi와 블루투스 동작. 흉내만 내는 통신은 오해를 부른다.</li>
+<li>코드를 대신 써 주는 AI. 돌려 볼 수 없는 코드를 AI가 쓰면 맞는지 확인할 길이 없다. 그리고 로그인 없이 AI를 열어 두면 사용료를 막을 방법이 없다.</li>
+<li>시뮬레이터 화면의 광고. 광고는 글 페이지에만 넣는다.</li>
+</ul>
+</div>
+</div>
+
+<div class="limit">
+<h3>이 방향의 한계</h3>
+<p>미션 하나를 만들 때마다 코드 글과 동작을 사람이(또는 AI가) 따로 써야 하므로, 내용이 늘어나는 속도가 느리다. 사용자가 자기 코드를 시험해 볼 수 없어서 초보 단계를 지나면 떠난다. 수익은 광고와 제휴 링크뿐이라 서버비 수준에 머물 가능성이 높다.</p>
+</div>
+
+<h2 id="s4">4. B — 시뮬레이션 사이트</h2>
+<p>사용자가 쓴 코드를 컴파일해서 가상의 보드에서 실제로 실행한다. Wokwi와 Velxio가 이 방식이다. 이들을 부품 수나 정확도로 따라갈 수는 없으므로, <strong>A의 3D 사건 타임라인 위에 "진짜로 도는 코드"와 "AI 조수"를 얹는 것</strong>으로 자리를 잡는다.</p>
+
+<div class="split">
+<div class="pane inc">
+<h3>넣을 것</h3>
+<ul>
+<li><strong>브라우저 안 에뮬레이터.</strong> Uno는 avr8js, Pico는 rp2040js를 쓴다. 둘 다 MIT이고 사용자 컴퓨터에서 돌아서 서버비가 들지 않는다. 3D 화면이 끊기지 않게 Web Worker에서 돌린다.</li>
+<li><strong>컴파일 서버.</strong> 서버가 하는 일은 컴파일 하나로 좁힌다. 서버에서 arduino-cli를 돌리고, 결과물만 브라우저로 보낸다.
+  <ul>
+  <li>같은 코드는 다시 컴파일하지 않게 결과를 저장해 둔다.</li>
+  <li>요청은 줄을 세우고, 한 사람이 쓸 수 있는 횟수와 시간을 제한한다.</li>
+  <li>컴파일은 네트워크가 끊긴 격리된 컨테이너에서 하고, 쓸 수 있는 라이브러리는 정해 둔 목록으로 제한한다. 남의 코드를 내 서버에서 돌리는 일이므로 이 부분을 가볍게 보면 안 된다.</li>
+  </ul></li>
+<li><strong>코드 편집기와 시리얼 창, 핀 신호 그래프.</strong> 사건 타임라인과 같은 시간축에 핀 신호를 그려서 "습도가 오른 순간 이 핀이 바뀌었다"를 보여 준다.</li>
+<li><strong>프로토콜 수준의 센서 모델.</strong> 실제 라이브러리가 돌아야 하므로 A보다 정밀해야 한다. DHT22, HC-SR04, PIR, 조도, 토양 수분, I2C OLED부터 시작하고 BME280과 MPU6050은 그다음이다.</li>
+<li><strong>계정과 프로젝트 저장.</strong> 컴파일 횟수를 제한하고 유료 기능을 붙이려면 필요하다.</li>
+<li><strong>유료 층.</strong> 컴파일과 AI는 쓸 때마다 돈이 나가므로 무료 사용량을 정하고, 그 이상은 구독으로 받는다. Wokwi가 이 구조다.</li>
+<li><strong>AI 조수</strong> (<a href="#s4-1">아래 4.1</a>).</li>
+</ul>
+</div>
+<div class="pane drop">
+<h3>덜 것</h3>
+<ul>
+<li><strong>서버에서 에뮬레이터를 돌리는 것.</strong> Velxio는 ESP32를 서버의 QEMU로 돌리는데, 사용자가 실행하는 내내 서버 자원을 쓴다. 처음에는 하지 않는다.</li>
+<li><strong>ESP32의 실제 에뮬레이션.</strong> 첫 버전에서는 ESP32를 A의 모방형으로 남겨 두고 화면에 그렇게 밝힌다. 브라우저용 공개 에뮬레이터(esp32sim)가 익으면 ESP32-S3부터 붙인다.</li>
+<li>라즈베리 파이 리눅스, Wi-Fi, 블루투스.</li>
+<li>부품 수 경쟁. 사건 타임라인이 의미 있는 센서를 먼저 넣는다.</li>
+<li>교실 관리 기능(과제 배포, 채점). 학교에서 실제로 문의가 온 뒤에 만든다.</li>
+<li>프로젝트 공개 갤러리와 댓글. 관리할 것이 늘어난다.</li>
+</ul>
+</div>
+</div>
+
+<h3 id="s4-1">4.1 AI 조수</h3>
+<p>시뮬레이션이 있으면 AI가 쓴 코드를 <strong>실제로 돌려서 확인할 수 있다.</strong> 이것이 일반 채팅 AI에게 아두이노 코드를 물어보는 것과 다른 점이고, B에서 가장 내세울 만한 기능이다.</p>
+
+<h4>AI에게 쥐여 줄 도구</h4>
+<div class="loop" role="img" aria-label="코드 쓰기, 컴파일, 사건 일으켜 실행, 결과 읽고 고치기를 되풀이하는 흐름">
+<div class="node">코드 쓰기<small>코드 읽기·고치기</small></div>
+<div class="arr" aria-hidden="true"></div>
+<div class="node">컴파일<small>오류 메시지 받기</small></div>
+<div class="arr" aria-hidden="true"></div>
+<div class="node">사건 일으켜 실행<small>사건 일으키기 · 실행</small></div>
+<div class="arr" aria-hidden="true"></div>
+<div class="node">결과 읽고 고치기<small>결과 읽기</small></div>
+<div class="back">↺ 다시 코드 쓰기로 돌아가 되풀이한다 · 회로 읽기와 배선 제안은 이 흐름 옆에서 쓴다</div>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>도구</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>회로 읽기</td><td>지금 작업대에 어떤 부품이 어느 핀에 이어져 있는지 읽는다</td></tr>
+<tr><td>코드 읽기·고치기</td><td>편집기의 코드를 읽고 바꾼다</td></tr>
+<tr><td>컴파일</td><td>컴파일하고 오류 메시지를 받는다</td></tr>
+<tr><td>실행</td><td>정한 시간만큼 시뮬레이션을 돌린다</td></tr>
+<tr><td>사건 일으키기</td><td>"3초에 물체를 20cm 앞에 놓는다", "습도를 80%로 올린다"</td></tr>
+<tr><td>결과 읽기</td><td>시리얼 출력과 핀 신호 기록을 읽는다</td></tr>
+<tr><td>배선 제안</td><td>필요한 연결을 제안한다. 사용자가 승인하면 잇는다</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 도구들이 있으면 AI는 "코드를 쓴다 → 컴파일한다 → 사건을 일으켜 돌려 본다 → 시리얼 출력을 보고 고친다"를 스스로 되풀이할 수 있다. 사용자는 "습도가 70%를 넘으면 팬을 돌려 줘"라고 말하고, AI가 3D 장면에서 그것이 실제로 되는 것을 보여 준다.</p>
+
+<h4>교육 사이트라서 조심할 것</h4>
+<ul>
+<li>AI가 다 써 주면 배우는 것이 없다. 그래서 방식을 나눈다. <strong>설명 방식</strong>은 지금 코드와 회로를 풀어서 설명하고 틀린 곳을 짚어 주기만 한다. <strong>같이 짜기 방식</strong>은 AI가 코드를 쓰되 줄마다 이유를 달고, 바꾼 곳을 사용자가 확인하고 받아들인다. 미션에서는 설명 방식을 기본으로 한다.</li>
+<li>AI가 쓴 코드가 시뮬레이터에서 돈다고 실제 보드에서도 도는 것은 아니다. 화면에 그 한계를 밝힌다.</li>
+<li>배선은 AI가 마음대로 바꾸지 않고 제안만 한다. 실제 부품이라면 잘못 이으면 타기 때문에, 이유를 읽고 승인하는 습관을 들이게 한다.</li>
+</ul>
+
+<h4>비용과 악용</h4>
+<ul>
+<li>AI는 한 번 부를 때마다 돈이 나가고, 스스로 되풀이하는 방식은 한 번의 요청에 여러 번 부른다. 로그인한 사용자에게만 열고, 무료 사용량을 작게 잡고, 한 요청에서 되풀이할 수 있는 횟수를 제한한다.</li>
+<li>사용자가 자기 API 키를 넣어 쓰는 방식은 내 비용을 없애 주지만, 학생에게는 어렵고 키를 맡아 두는 책임이 생긴다. 처음에는 넣지 않는다.</li>
+<li>어떤 모델을 쓸지와 실제 단가는 만들 때 시험해서 정한다. 간단한 설명은 싼 모델로, 코드를 쓰고 고치는 일은 더 좋은 모델로 나눠 보낼 수 있다.</li>
+</ul>
+
+<div class="limit">
+<h3>이 방향의 한계</h3>
+<p>매달 돈이 나간다. 유료 사용자가 서버비와 AI 사용료를 넘겨 줄 만큼 모이지 않으면 사용자가 늘수록 손해가 커진다. 그래서 A를 먼저 내서 방문자가 있는지 확인한 뒤에 B를 올리는 것이 안전하다.</p>
+</div>
+
+<h2 id="s5">5. C — 데스크톱 게임</h2>
+<p>플레이어의 PC가 모든 계산을 하므로 서버가 필요 없고, 그래픽에 GPU를 마음껏 쓸 수 있다. 에뮬레이션은 CPU가 하는 일이라 GPU가 돕지는 않지만, 데스크톱에서는 스레드를 여러 개 써서 보드 여러 대를 한꺼번에 돌릴 수 있다.</p>
+
+<div class="split">
+<div class="pane inc">
+<h3>넣을 것</h3>
+<ul>
+<li><strong>핵심 반복.</strong> 낮에 부품을 모으고 장치를 만들어 배선한다. 밤에 좀비가 온다. 아침에 무엇이 뚫렸는지 본다.</li>
+<li><strong>실패 되돌려 보기.</strong> 밤이 끝나면 사건 타임라인을 되감아서 "PIR은 좀비를 봤는데 버저에 전원이 안 갔다"를 신호 그래프로 보여 준다. 실패가 곧 수업이고, 이 게임이 다른 디펜스 게임과 달라지는 지점이다.</li>
+<li><strong>전력이 자원이다.</strong> 배터리와 태양광으로 버틸 수 있는 전력이 정해져 있어서, 센서를 무작정 깔 수 없다. 총알 대신 전력을 아끼는 게임이 된다.</li>
+<li><strong>소리와 빛이 좀비를 끈다.</strong> 경보를 울리면 좀비가 더 모인다. 그래서 유인 장치로 다른 곳으로 끌어내는 설계가 의미를 갖는다.</li>
+<li><strong>단계가 있는 논리.</strong> 처음에는 "이 센서가 켜지면 이 장치를 켠다"를 선으로 잇기만 한다. 다음에는 조건 블록을 쓴다. 마지막에 가서야 코드를 쓴다. 전자공작을 모르는 사람도 첫 밤을 넘길 수 있어야 한다.</li>
+<li><strong>배선의 반복을 줄여 주는 장치.</strong> 한 번 손으로 이어 본 구성은 도면으로 저장해서 다음부터 한 번에 깐다.</li>
+<li><strong>3D 프린터.</strong> 게임 안의 제작 도구로 넣는다. 센서 받침대나 케이스를 뽑아야 비 오는 날 바깥에 설치할 수 있다는 식이다. 실제 STL로 내보내는 기능은 덤으로 붙일 수 있다.</li>
+</ul>
+</div>
+<div class="pane drop">
+<h3>덜 것</h3>
+<ul>
+<li>총기와 근접 전투. 기획의 핵심이 "무기 없이"다. 폭력 수위가 낮아져 등급분류도 쉬워진다.</li>
+<li>멀티플레이, 오픈 월드, 자동 생성 맵. 혼자 만드는 게임이 가장 자주 무너지는 지점이다. 손으로 만든 쉘터 몇 곳으로 한다.</li>
+<li>실제 상표와 로고. PC Building Simulator는 부품 회사와 계약을 맺었다. 계약 없이 가려면 "8비트 학습 보드"처럼 일반적인 이름을 쓴다.</li>
+<li>처음부터 실제 코드 에뮬레이션. 재미가 확인된 뒤에 "진짜 코드 모드"로 붙인다. 데스크톱에서는 컴파일러를 게임과 함께 설치해서 서버 없이 플레이어 PC에서 컴파일할 수 있는데, 용량이 수백 MB 늘고 라이선스(arduino-cli는 GPL-3.0)를 따져 봐야 한다.</li>
+<li>게임 안의 AI 조수. 사용료를 누가 낼지 정할 수 없고 인터넷이 끊기면 안 된다. 뺀다.</li>
+<li>책의 프로젝트 순서를 그대로 레벨로 옮기는 것.</li>
+</ul>
+</div>
+</div>
+
+<h3 id="s5-1">5.1 엔진 — 고도, 언리얼, Bevy</h3>
+<p>바이브코딩에서는 "AI가 고칠 수 있는 것이 글로 된 파일인가"가 가장 중요하다. AI는 글 파일은 잘 고치지만 편집기 안에서 마우스로 만드는 것은 손대지 못한다.</p>
+
+<div class="table-wrap wide">
+<table>
+<thead><tr><th></th><th class="pick">고도 4<span class="pickmark">권함</span></th><th>언리얼 5</th><th>Bevy</th></tr></thead>
+<tbody>
+<tr><th>AI가 고칠 수 있는 범위</th><td class="pick">넓다. 코드(GDScript)도 장면 파일도 글이다</td><td>좁다. 블루프린트와 에셋은 글이 아니어서 AI가 못 고친다. C++만 고칠 수 있다</td><td>전부다. 편집기가 없고 모든 것이 Rust 코드다</td></tr>
+<tr><th>AI가 틀리기 쉬운 곳</th><td class="pick">고도 3 시절 문법을 섞어 쓴다</td><td>매크로와 빌드 설정에서 자주 막힌다</td><td>판이 바뀔 때마다 사용법이 바뀌어서 옛 문법을 쓴다. 대신 컴파일러가 잡아 준다</td></tr>
+<tr><th>고치고 확인하는 속도</th><td class="pick">빠르다</td><td>느리다. C++ 빌드가 길다</td><td>중간이다. Rust 빌드를 기다린다</td></tr>
+<tr><th>좀비 게임에 필요한 것 (길 찾기, 뼈대 애니메이션, UI)</th><td class="pick">기본으로 있다</td><td>가장 잘 갖춰져 있다</td><td>길 찾기는 외부 라이브러리에 기대고, UI와 애니메이션 도구가 덜 익었다</td></tr>
+<tr><th>눈으로 보며 배치하는 도구</th><td class="pick">있다</td><td>가장 좋다</td><td>사실상 없다. 방 하나 꾸미는 것도 코드로 한다</td></tr>
+<tr><th>Rust로 쓴 코어를 붙이기</th><td class="pick">된다 (GDExtension)</td><td>번거롭다</td><td>그대로 쓴다</td></tr>
+<tr><th>비용</th><td class="pick">무료, 로열티 없음</td><td>매출 100만 달러까지 무료</td><td>무료, 로열티 없음</td></tr>
+<tr><th>사양과 용량</th><td class="pick">가볍다</td><td>무겁다. 개발 PC도 플레이어 PC도 좋아야 한다</td><td>가볍다</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="key"><strong>고도를 권한다.</strong></p>
+<ul>
+<li>코드와 장면이 모두 글 파일이라 AI가 대부분을 고칠 수 있고, 고친 결과를 바로 돌려 볼 수 있다.</li>
+<li>좀비가 길을 찾고 걷고 넘어지는 데 필요한 기능이 기본으로 들어 있다.</li>
+<li>쉘터를 꾸미고 부품을 배치하는 일은 눈으로 보면서 해야 하는데, 편집기가 있다.</li>
+<li>시뮬레이션 코어를 Rust로 썼다면 고도에 붙여 쓸 수 있다. 화면과 좀비는 GDScript로, 회로 계산은 Rust로 나눈다.</li>
+</ul>
+<p><strong>Bevy는 두 번째다.</strong> 모든 것이 코드라서 AI가 전부 다룰 수 있고 Rust 코어와 한 몸이 되는 점은 좋다. 그러나 편집기가 없어서 3D 공간을 코드로만 꾸며야 하고, 판이 바뀔 때마다 AI가 옛 사용법으로 코드를 쓴다. "회로 시뮬레이션이 주인공이고 3D는 단순해도 된다"면 고를 만하지만, 좀비가 돌아다니는 3D 게임에는 손이 많이 간다.</p>
+<p><strong>언리얼은 권하지 않는다.</strong> 그림은 가장 좋지만 이 게임의 승부처는 그래픽이 아니다. 블루프린트를 AI가 고칠 수 없어서 바이브코딩의 이점이 가장 적고, 빌드가 느려서 "시켜 보고 고치기"를 하루에 몇 번 못 한다.</p>
+<p class="note">확인하지 못한 것: 고도에서 Rust 코어를 붙인 채로 웹용으로 내보내는 것이 매끄러운지는 <span class="badge">미확인</span>이다. 게임을 웹 데모로도 내려면 프로토타입에서 먼저 시험해야 한다.</p>
+
+<div class="limit">
+<h3>이 방향의 한계</h3>
+<p>기술보다 재미가 문제다. "좀비 게임처럼 보이지만 실제로는 배선 공부"가 되면 팔리지 않는다. 그리고 바이브코딩은 코드를 빨리 만들어 주지만 3D 모델, 애니메이션, 소리, 레벨 디자인, 난이도 조절은 대신해 주지 못한다. 게임 개발 시간의 큰 부분이 거기서 나간다.</p>
+</div>
+
+<h2 id="s6">6. 권하는 진행</h2>
+<ol class="timeline">
+<li><span class="n">1</span><div class="step"><p><strong>코어 언어를 정한다.</strong> 게임까지 갈 생각이면 Rust, 사이트가 중심이면 TypeScript.</p></div></li>
+<li><span class="n">2</span><div class="step"><p><strong>A를 만든다 (2~3개월).</strong> 보드 3종, 센서 6~8종, 미션 10개 안팎, 3D 사건 타임라인, 글 페이지 20~30개. 애드센스를 신청하고 제휴 링크를 붙인다.</p></div></li>
+<li><span class="n">3</span><div class="step"><p><strong>그 사이에 게임 프로토타입을 한 번 만든다 (1개월, 고도).</strong> 방 하나, 부품 다섯 종, 좀비 한 종류, 밤 한 번. 프로그래밍은 빼고 배선만 넣는다. itch.io에 무료로 올린다.</p></div></li>
+<li><span class="n">4</span><div class="step"><p><strong>두 결과를 보고 다음을 정한다.</strong></p>
+<div class="branch">
+<div class="b1"><span class="to">→ B</span>A에 방문자가 꾸준히 오고 "내 코드를 돌려 보고 싶다"는 요구가 보이면 B로 간다. Uno부터 에뮬레이터와 컴파일 서버를 붙이고, 그다음에 AI 조수를 붙인다.</div>
+<div class="b2"><span class="to">→ C</span>게임 프로토타입에 반응이 있으면 C를 키운다.</div>
+<div class="b3"><span class="to">→ A 방향 전환</span>둘 다 약하면 A에 3D 프린팅 케이스 생성기를 붙여 방향을 바꿔 본다.</div>
+</div></div></li>
+<li><span class="n">5</span><div class="step"><p><strong>B와 C를 동시에 키우지 않는다.</strong> 혼자서는 하나만 제대로 할 수 있다.</p></div></li>
+</ol>
+
+<h2 id="s7">7. 정해 주셔야 하는 것</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>무엇을</th><th>왜 지금 정해야 하나</th></tr></thead>
+<tbody>
+<tr><td>코어 언어 (Rust / TypeScript)</td><td>나중에 바꾸면 코어를 다시 써야 한다</td></tr>
+<tr><td>게임을 얼마나 진지하게 할지</td><td>위 언어 선택이 여기에 달려 있다</td></tr>
+<tr><td>첫 보드 세 종</td><td>부품 데이터와 3D 모델 작업량이 여기서 정해진다</td></tr>
+<tr><td>영어판을 언제 낼지</td><td>광고 단가와 방문자 수가 크게 달라진다</td></tr>
+</tbody>
+</table>
+</div>
+
+</main>
+</div>
+</body>
+</html>

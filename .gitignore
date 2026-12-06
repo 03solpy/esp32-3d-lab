@@ -1,0 +1,27 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+
+# Desktop app launcher browser profile
+.app-profile/
+esp32-3d-lab/.app-profile/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local IDE / agent settings
+.claude/
+.vscode/
+.idea/
+
+# Environment & logs
+.env
+.env.local
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
