@@ -27,7 +27,9 @@ cd esp32-3d-lab
 npm install
 npm run dev
 ```
-Windows에서는 `esp32-3d-lab`에서 `npm run build`를 한 번 실행한 뒤 루트의 [`ESP32-3D-Lab.vbs`](ESP32-3D-Lab.vbs)를 더블클릭하면 독립 앱 창으로 바로 열립니다(창을 닫으면 로컬 서버도 자동 종료).
+**독립 앱 창으로 실행 (Windows / Ubuntu / Fedora / macOS)**
+- **리눅스 (Ubuntu / Fedora)**: `./esp32-3d-lab/launch-linux.sh`를 실행하면 처음 한 번 자동으로 설치·빌드한 뒤 Chrome/Chromium/Edge/Brave 독립 앱 창(없으면 `xdg-open` 기본 브라우저)으로 바로 열어 줍니다. (`esp32-3d-lab` 폴더에서 `npm run build && npm run app`으로도 동일하게 실행됩니다.)
+- **Windows**: `esp32-3d-lab`에서 `npm run build`를 한 번 실행한 뒤 루트의 [`ESP32-3D-Lab.vbs`](ESP32-3D-Lab.vbs)를 더블클릭하면 독립 앱 창으로 바로 열립니다(창을 닫으면 로컬 서버도 자동 종료).
 
 ### 2. Arduino IDE 업로드 순서
 1. 보드를 데이터 전송이 되는 USB 케이블로 PC에 연결해요.

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "app": "node launcher/launch-app.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

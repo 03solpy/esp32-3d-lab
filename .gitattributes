@@ -1,0 +1,2 @@
+# Keep Unix shell scripts LF-only so Ubuntu/Fedora bash never fails with CRLF errors
+*.sh text eol=lf

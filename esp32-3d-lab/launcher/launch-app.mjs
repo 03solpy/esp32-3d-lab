@@ -29,15 +29,79 @@ const MIME_TYPES = {
   '.map': 'application/json; charset=utf-8',
 };
 
+function isExecutableFile(filePath) {
+  if (!filePath) return false;
+  try {
+    fs.accessSync(filePath, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function findInPath(names) {
+  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const name of names) {
+    for (const dir of dirs) {
+      const full = path.join(dir, name);
+      if (isExecutableFile(full)) return full;
+    }
+  }
+  return null;
+}
+
 function findBrowserExecutable() {
-  const candidates = [
-    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-  ];
-  return candidates.find((p) => p && fs.existsSync(p)) || null;
+  if (process.platform === 'win32') {
+    const candidates = [
+      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    ];
+    return candidates.find((p) => isExecutableFile(p)) || null;
+  }
+
+  if (process.platform === 'linux') {
+    const fromPath = findInPath([
+      'google-chrome',
+      'google-chrome-stable',
+      'chromium',
+      'chromium-browser',
+      'microsoft-edge',
+      'microsoft-edge-stable',
+      'brave-browser',
+    ]);
+    if (fromPath) return fromPath;
+
+    // Common Ubuntu / Fedora / Snap / Flatpak paths
+    const linuxCandidates = [
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+      '/usr/bin/microsoft-edge',
+      '/usr/bin/brave-browser',
+      '/var/lib/flatpak/exports/bin/com.google.Chrome',
+      '/var/lib/flatpak/exports/bin/org.chromium.Chromium',
+      '/var/lib/flatpak/exports/bin/com.microsoft.Edge',
+      '/var/lib/flatpak/exports/bin/com.brave.Browser',
+    ];
+    return linuxCandidates.find((p) => isExecutableFile(p)) || null;
+  }
+
+  if (process.platform === 'darwin') {
+    const macCandidates = [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+    ];
+    return macCandidates.find((p) => isExecutableFile(p)) || null;
+  }
+
+  return null;
 }
 
 function isServerAlreadyRunning() {
@@ -114,9 +178,29 @@ async function main() {
     server = await startStaticServer();
   }
 
+  const shutdown = () => {
+    if (server) {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 1000).unref();
+    } else {
+      process.exit(0);
+    }
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+
   const browserExe = findBrowserExecutable();
   if (!browserExe) {
-    console.error(`Edge/Chrome not found. Open ${APP_URL} manually.`);
+    // Fallback for Firefox-only Ubuntu/Fedora desktops or macOS default browser
+    const opener = process.platform === 'linux' ? findInPath(['xdg-open']) : process.platform === 'darwin' ? '/usr/bin/open' : null;
+    if (opener) {
+      const openerChild = spawn(opener, [APP_URL], { stdio: 'ignore', detached: true });
+      openerChild.unref();
+      console.log(`Opened ${APP_URL} in your default browser. Press Ctrl+C to stop the local server.`);
+      if (!server) process.exit(0);
+      return;
+    }
+    console.error(`No supported browser found. Open ${APP_URL} manually.`);
     if (!server) process.exit(0);
     return;
   }
@@ -140,19 +224,8 @@ async function main() {
     }
   );
 
-  const shutdown = () => {
-    if (server) {
-      server.close(() => process.exit(0));
-      setTimeout(() => process.exit(0), 1000).unref();
-    } else {
-      process.exit(0);
-    }
-  };
-
   child.on('exit', shutdown);
   child.on('error', shutdown);
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
 }
 
 main().catch((err) => {

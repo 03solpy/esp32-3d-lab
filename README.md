@@ -40,8 +40,9 @@ npm run dev
 
 Open the local URL shown in your terminal, and click **`KO / EN`** in the top-right header to switch between Korean and English (or open `?lang=en` directly).
 
-**Windows One-Click Desktop App**:
-Build once (`npm run build` inside `esp32-3d-lab`), then double-click [`ESP32-3D-Lab.vbs`](ESP32-3D-Lab.vbs) to launch the lab in a clean standalone Edge/Chrome app window (automatically shuts down the local server when you close the window).
+**Standalone Desktop App Mode (Windows / Ubuntu / Fedora / macOS)**:
+- **Linux (Ubuntu / Fedora)**: Run `./esp32-3d-lab/launch-linux.sh` (auto-installs & builds on first run, opens a standalone Chrome/Chromium/Edge/Brave app window or falls back to `xdg-open`). Or run `npm run build && npm run app` inside `esp32-3d-lab`.
+- **Windows**: Build once (`npm run build` inside `esp32-3d-lab`), then double-click [`ESP32-3D-Lab.vbs`](ESP32-3D-Lab.vbs) to launch in a clean standalone Edge/Chrome app window (automatically shuts down the local server when you close the window).
 
 ### 2. Flash the Matching Arduino Sketches
 
